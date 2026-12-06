@@ -16,5 +16,5 @@ test = false
 [dependencies]
 tetmorph = { path = ".." }
 numpy = "0.30"
-pyo3 = { version = "0.30", features = ["experimental-inspect"] }
+pyo3 = { version = "0.30", features = ["abi3-py311", "experimental-inspect"] }
 rayon = "1.11"
