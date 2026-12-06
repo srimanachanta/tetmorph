@@ -1,0 +1,32 @@
+[package]
+name = "tetmorph"
+version.workspace = true
+edition = "2024"
+rust-version = "1.88"
+license = "Apache-2.0"
+description = "Deterministic, parallel remeshing of tetrahedral meshes with tags"
+
+[workspace]
+members = ["python"]
+
+[workspace.package]
+version = "0.1.0"
+
+[dependencies]
+arrayvec = { version = "0.7", default-features = false }
+rayon = "1.11"
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_debug_implementations = "warn"
+
+[lints.clippy]
+all = "warn"
+
+# The whole crate is one hot path that crosses its modules
+[profile.release]
+lto = "fat"
+codegen-units = 1
+
+[profile.dev]
+opt-level = 1

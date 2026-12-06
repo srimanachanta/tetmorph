@@ -1,0 +1,51 @@
+[build-system]
+requires = ["maturin>=1.9,<2"]
+build-backend = "maturin"
+
+[project]
+name = "tetmorph"
+dynamic = ["version"]
+description = "Deterministic, parallel remeshing of tetrahedral meshes with tags"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.26"
+]
+classifiers = [
+    "Programming Language :: Rust",
+    'Programming Language :: Python',
+    'Programming Language :: Python :: 3',
+    'Programming Language :: Python :: 3.11',
+    'Programming Language :: Python :: 3.12',
+    'Programming Language :: Python :: 3.13',
+    'Programming Language :: Python :: 3.14',
+    'Programming Language :: Python :: 3.15',
+    'Programming Language :: Python :: 3 :: Only',
+    "Topic :: Scientific/Engineering",
+    'Typing :: Typed',
+]
+
+[tool.maturin]
+manifest-path = "python/Cargo.toml"
+python-source = "python"
+module-name = "tetmorph._tetmorph"
+
+[tool.uv]
+# By default uv only builds again when pyproject.toml changes
+cache-keys = [
+    { file = "pyproject.toml" },
+    { file = "Cargo.toml" },
+    { file = "python/Cargo.toml" },
+    { file = "**/*.rs" },
+    { file = "python/tetmorph/*.py" },
+    { file = "python/tetmorph/*.pyi" },
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8"
+]
+
+[tool.pytest.ini_options]
+testpaths = ["python/tests"]

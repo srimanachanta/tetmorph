@@ -1,0 +1,9 @@
+debug
+target
+**/*.rs.bk
+.venv
+__pycache__
+.pytest_cache
+# An editable install puts the extension next to the Python sources
+/python/tetmorph/*.so
+/python/tetmorph/*.pyd
