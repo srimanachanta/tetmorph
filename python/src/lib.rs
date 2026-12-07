@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use numpy::ndarray::{Array2, Dimension, Ix1, Ix2, Ix3};
+use numpy::ndarray::{Array2, ArrayView, Dimension, Ix1, Ix2, Ix3};
 use numpy::{AllowTypeChange, Element, IntoPyArray, PyArray1, PyArray2, PyArrayLike};
 use pyo3::exceptions::PyValueError;
 use pyo3::inspect::PyStaticExpr;
@@ -31,11 +31,14 @@ where
     }
 }
 
+/// The values with the last index changing fastest, whatever the layout of the array is.
+fn in_order<'a, T: Copy, D: Dimension>(view: ArrayView<'a, T, D>) -> Cow<'a, [T]> {
+    view.to_slice().map_or_else(|| view.iter().copied().collect(), Cow::Borrowed)
+}
+
 impl<T: Element + Copy, D: Dimension> Given<'_, T, D> {
-    /// In C order, whatever the layout of the array is.
     fn values(&self) -> Cow<'_, [T]> {
-        let view = self.0.as_array();
-        view.to_slice().map_or_else(|| view.iter().copied().collect(), Cow::Borrowed)
+        in_order(self.0.as_array())
     }
 }
 
@@ -176,7 +179,7 @@ impl Mesh {
         gradation: f64,
         insert: bool,
     ) -> PyResult<()> {
-        let (grid, values);
+        let values;
         let cap = match &cap {
             None => Cap::None,
             Some(GivenCap::Uniform(size)) => Cap::Uniform(*size),
@@ -186,10 +189,10 @@ impl Mesh {
                 if !matches!(affine.dim(), (3 | 4, 4)) {
                     return Err(invalid("affine is not a (4, 4) or (3, 4) array"));
                 }
+                let grid = given.0.as_array();
+                let (x, y, z) = grid.dim();
                 // With the first index changing fastest, which is how the array is stored if it is in Fortran order
-                grid = given.0.as_array().reversed_axes();
-                values = grid.to_slice().map_or_else(|| grid.iter().copied().collect(), Cow::Borrowed);
-                let (z, y, x) = grid.dim();
+                values = in_order(grid.reversed_axes());
                 let affine = std::array::from_fn(|r| std::array::from_fn(|c| affine[[r, c]]));
                 Cap::Grid(SizeGrid { values: &values, shape: [x, y, z], affine })
             }
