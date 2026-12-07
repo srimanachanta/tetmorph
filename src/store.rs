@@ -187,7 +187,7 @@ impl Store {
                 }
             }
         });
-        let kind: Vec<u8> = kind.into_par_iter().map(AtomicU8::into_inner).collect();
+        let kind: Vec<u8> = kind.into_iter().map(AtomicU8::into_inner).collect();
         // Frozen vertices come first, so that the index tells whether a vertex may move.
         let mut source = sorted_by_key(points.len(), |v| (kind[v], curve.key(points[v])));
         source.truncate(kind.par_iter().filter(|&&k| k != UNUSED).count());

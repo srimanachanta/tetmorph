@@ -100,7 +100,7 @@ pub(crate) fn build(tets: &[[u32; 4]], n_points: usize, kept: &[[u32; 3]]) -> Re
     } else if missing != u32::MAX {
         Err(Error::TriangleNotInMesh { triangle: missing as usize })
     } else {
-        Ok(links.into_par_iter().map(|n| n.map(|n| Link(n.into_inner()))).collect())
+        Ok(links.into_iter().map(|n| n.map(|n| Link(n.into_inner()))).collect())
     }
 }
 

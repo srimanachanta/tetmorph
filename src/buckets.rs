@@ -28,7 +28,7 @@ impl Buckets {
             let slot = cursor[bucket(i) as usize].fetch_add(1, Relaxed);
             items[slot as usize].store(i, Relaxed);
         });
-        Self { start, items: items.into_par_iter().map(AtomicU32::into_inner).collect() }
+        Self { start, items: items.into_iter().map(AtomicU32::into_inner).collect() }
     }
 
     pub(crate) fn get(&self, bucket: usize) -> &[u32] {
