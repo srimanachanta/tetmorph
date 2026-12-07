@@ -5,7 +5,7 @@ use crate::engine::{Footprint, Operator, Proposal, Queue};
 use crate::geom::{CERTAIN, EDGE, FACE, Point, center, distance, midpoint};
 use crate::improve::{FLOOR, MEND};
 use crate::shift::Star;
-use crate::size::{Sizes, excess, relative_length};
+use crate::size::{Sizes, edge_length, excess};
 use crate::store::Store;
 
 /// Edges with more tets than this are left for other operators to thin out first.
@@ -115,10 +115,7 @@ impl Operator for Split<'_> {
         let v = s.vertices_of(tet);
         let mut edges: ArrayVec<(f64, usize), 6> = EDGE
             .iter()
-            .map(|&[i, j, _, _]| {
-                let (a, b) = (v[i], v[j]);
-                excess(relative_length(distance(s.position(a), s.position(b)), s.size(a), s.size(b)))
-            })
+            .map(|&[i, j, _, _]| excess(edge_length(s, v[i], v[j])))
             .zip(0..)
             .filter(|(excess, _)| *excess > 1.0)
             .collect();

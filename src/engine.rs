@@ -3,10 +3,10 @@ use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use rayon::prelude::*;
 
 use crate::adjacency::Link;
-use crate::geom::{EDGE, distance};
+use crate::geom::EDGE;
 use crate::improve::{MEND, TARGET};
 use crate::order::NONE;
-use crate::size::{Sizes, is_long, relative_length};
+use crate::size::{Sizes, edge_length, is_long};
 use crate::store::Store;
 
 #[derive(Clone, Copy, Debug)]
@@ -216,8 +216,7 @@ impl Engine {
     fn queue_lengths(&self, store: &Store, t: u32) {
         let v = store.vertices_of(t);
         for (a, b) in EDGE.map(|[i, j, _, _]| (v[i], v[j])) {
-            let length = distance(store.position(a), store.position(b));
-            let length = relative_length(length, store.size(a), store.size(b));
+            let length = edge_length(store, a, b);
             if is_long(length) {
                 self.queues[Queue::SplitTets as usize].insert(t);
             } else if length < self.short {

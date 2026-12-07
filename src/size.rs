@@ -261,16 +261,20 @@ impl<'a> Sizes<'a> {
         limited(self.sources.smallest(x, self.slope, cap), cap)
     }
 
-    /// How far out of the band an edge of a length between vertices of two sizes is, in steps. 0 inside.
+    /// How far out of the band a relative length is, in steps. 0 inside.
     #[inline(always)]
-    pub(crate) fn level_of(&self, length: f64, a: f64, b: f64) -> u32 {
-        let r = relative_length(length, a, b);
-        let out = (r / LONG).max(self.short / r);
+    fn steps_out(&self, relative: f64) -> u32 {
+        let out = (relative / LONG).max(self.short / relative);
         if out <= 1.0 { 0 } else { ((out - 1.0) * STEPS).ceil() as u32 }
     }
 
+    #[inline(always)]
+    pub(crate) fn level_of(&self, length: f64, a: f64, b: f64) -> u32 {
+        self.steps_out(relative_length(length, a, b))
+    }
+
     pub(crate) fn level(&self, s: &Store, a: u32, b: u32) -> u32 {
-        self.level_of(distance(s.position(a), s.position(b)), s.size(a), s.size(b))
+        self.steps_out(edge_length(s, a, b))
     }
 
     /// The level of an edge that is too long and joins two vertices of kept faces, else 0. One such edge is all there
@@ -279,12 +283,8 @@ impl<'a> Sizes<'a> {
         if !(s.is_frozen(a) && s.is_frozen(b)) {
             return 0;
         }
-        let length = distance(s.position(a), s.position(b));
-        if is_long(relative_length(length, s.size(a), s.size(b))) {
-            self.level_of(length, s.size(a), s.size(b))
-        } else {
-            0
-        }
+        let relative = edge_length(s, a, b);
+        if is_long(relative) { self.steps_out(relative) } else { 0 }
     }
 }
 
@@ -303,6 +303,12 @@ pub(crate) fn excess(relative: f64) -> f64 {
 #[inline(always)]
 pub(crate) fn relative_length(length: f64, a: f64, b: f64) -> f64 {
     length * (1.0 / a + 8.0 / (a + b) + 1.0 / b) / 6.0
+}
+
+/// The length of the edge between two vertices relative to their sizes.
+#[inline(always)]
+pub(crate) fn edge_length(s: &Store, a: u32, b: u32) -> f64 {
+    relative_length(distance(s.position(a), s.position(b)), s.size(a), s.size(b))
 }
 
 /// How the new levels of the edges of a change compare to the old ones. Each list is sorted worst first and ends before
