@@ -153,13 +153,13 @@ impl Shift<'_> {
                 levels.clear();
                 levels.extend(link.iter().map(|&w| self.sizes.level_of(distance(at, s.position(w)), size, s.size(w))));
             };
+            levels(x, s.size(vertex), old);
             [1.0, 0.5, 0.25].into_iter().find_map(|part| {
                 let at = add_scaled(x, part, sub(best, x));
                 if part < 1.0 && star.place(at, limit).is_none() {
                     return None;
                 }
                 let size = self.sizes.at(at);
-                levels(x, s.size(vertex), old);
                 levels(at, size, new);
                 compare(old, new).is_le().then_some((at, size))
             })?

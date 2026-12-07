@@ -77,27 +77,19 @@ impl Swap<'_> {
     /// Whether the edges that take the place of the edge of a ring leave the edges as close to the band as they were:
     /// first the long ones across layers, then all of them.
     fn keeps_edges(&self, s: &Store, ring: &Ring, triangles: &[[u8; 3]; MAX_TRIANGLES]) -> bool {
-        let n = ring.vertices.len();
-        let mut made: ArrayVec<(usize, usize), { 3 * MAX_TRIANGLES }> = triangles[..n - 2]
+        // A triangle [i, k, j] has i < k < j, and each new edge is the side from i to k or from k to j of exactly one.
+        let made = triangles[..ring.vertices.len() - 2]
             .iter()
-            .flat_map(|t| [(t[0], t[1]), (t[1], t[2]), (t[0], t[2])])
-            .map(|(i, j)| (usize::from(i.min(j)), usize::from(i.max(j))))
-            .filter(|&(i, j)| !(j - i == 1 || (i == 0 && j == n - 1)))
-            .collect();
-        made.sort_unstable();
-        let mut made: Vec<(u32, u32)> = made.into_iter().map(|(i, j)| (ring.vertices[i], ring.vertices[j])).collect();
-        made.dedup();
-        let (mut old, mut new) = (vec![self.sizes.span_level(s, ring.a, ring.b)], Vec::with_capacity(made.len()));
-        new.extend(made.iter().map(|&(a, b)| self.sizes.span_level(s, a, b)));
-        let spans = compare(&mut old, &mut new);
-        if spans.is_ne() {
-            return spans.is_lt();
-        }
-        old.clear();
-        new.clear();
-        old.push(self.sizes.level(s, ring.a, ring.b));
-        new.extend(made.iter().map(|&(a, b)| self.sizes.level(s, a, b)));
-        compare(&mut old, &mut new).is_le()
+            .flat_map(|&[i, k, j]| [(i, k), (k, j)])
+            .filter(|&(i, j)| j - i > 1)
+            .map(|(i, j)| (ring.vertices[usize::from(i)], ring.vertices[usize::from(j)]));
+        let compared = |level: &dyn Fn(u32, u32) -> u32| {
+            let mut old = [level(ring.a, ring.b)];
+            let mut new: ArrayVec<u32, { MAX_RING - 3 }> = made.clone().map(|(a, b)| level(a, b)).collect();
+            compare(&mut old, &mut new)
+        };
+        let spans = compared(&|a, b| self.sizes.span_level(s, a, b));
+        spans.then_with(|| compared(&|a, b| self.sizes.level(s, a, b))).is_le()
     }
 }
 

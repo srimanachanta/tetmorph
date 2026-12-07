@@ -1,3 +1,5 @@
+use std::cmp::{Ordering, Reverse};
+
 use rayon::prelude::*;
 
 use crate::geom::{FACE, Point, distance, dot, ln, sub};
@@ -305,14 +307,15 @@ pub(crate) fn relative_length(length: f64, a: f64, b: f64) -> f64 {
     length * (1.0 / a + 8.0 / (a + b) + 1.0 / b) / 6.0
 }
 
-/// How the new levels of the edges of a change compare to the old ones. Each list is sorted worst first, and one that
-/// another starts with is the smaller one, so a smaller list of a part of the mesh makes that of the whole mesh smaller.
-pub(crate) fn compare(old: &mut Vec<u32>, new: &mut Vec<u32>) -> std::cmp::Ordering {
-    for list in [&mut *old, &mut *new] {
-        list.retain(|&l| l > 0);
-        list.sort_unstable_by(|a, b| b.cmp(a));
+/// How the new levels of the edges of a change compare to the old ones. Each list is sorted worst first and ends before
+/// its zeros, and one that another starts with is the smaller one, so a smaller list of a part of the mesh makes that of
+/// the whole mesh smaller.
+pub(crate) fn compare(old: &mut [u32], new: &mut [u32]) -> Ordering {
+    fn out_of_band(levels: &mut [u32]) -> &[u32] {
+        levels.sort_unstable_by_key(|&level| Reverse(level));
+        &levels[..levels.partition_point(|&level| level > 0)]
     }
-    (*new).cmp(old)
+    out_of_band(new).cmp(out_of_band(old))
 }
 
 #[cfg(test)]
