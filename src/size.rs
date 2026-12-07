@@ -97,11 +97,10 @@ impl<'a> Largest<'a> {
             Self::Field(field) => field.at(x),
         }
     }
+}
 
-    fn limit(&self, size: f64, x: Point) -> f64 {
-        let cap = self.at(x);
-        if cap.is_finite() { size.max(SMALLEST * cap).min(cap) } else { size }
-    }
+fn limited(size: f64, cap: f64) -> f64 {
+    if cap.is_finite() { size.clamp(SMALLEST * cap, cap) } else { size }
 }
 
 /// The vertices of the kept faces with their sizes, in the cells of a grid.
@@ -247,7 +246,7 @@ impl<'a> Sizes<'a> {
         let on: Vec<(u32, f64)> = (0..n as u32)
             .into_par_iter()
             .filter(|&v| counts[v as usize] > 0)
-            .map(|v| (v, largest.limit(sums[v as usize] / f64::from(counts[v as usize]), s.position(v))))
+            .map(|v| (v, limited(sums[v as usize] / f64::from(counts[v as usize]), largest.at(s.position(v)))))
             .collect();
         on.par_iter().for_each(|&(v, h)| s.set_size(v, h));
         let sources = Sources::new(on.iter().map(|&(v, h)| (s.position(v), h)).collect());
@@ -258,8 +257,8 @@ impl<'a> Sizes<'a> {
     }
 
     pub(crate) fn at(&self, x: Point) -> f64 {
-        let graded = self.sources.smallest(x, self.slope, self.largest.at(x));
-        self.largest.limit(graded, x)
+        let cap = self.largest.at(x);
+        limited(self.sources.smallest(x, self.slope, cap), cap)
     }
 
     /// How far out of the band an edge of a length between vertices of two sizes is, in steps. 0 inside.
