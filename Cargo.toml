@@ -20,9 +20,6 @@ rayon = "1.11"
 unsafe_code = "forbid"
 missing_debug_implementations = "warn"
 
-[lints.clippy]
-all = "warn"
-
 # The whole crate is one hot path that crosses its modules
 [profile.release]
 lto = "fat"
