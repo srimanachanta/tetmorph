@@ -1,8 +1,6 @@
 mod common;
 
-use std::collections::BTreeSet;
-
-use common::{Random, Shape, TetMesh, block, check_remeshed, check_smoothed, faces, on_threads};
+use common::{Random, Shape, TetMesh, all_faces, block, check_remeshed, check_smoothed, interface, on_threads};
 use tetmorph::{Arrays, Cap, Remesh, SizeGrid, Smoothing};
 
 fn case(seed: u64) -> (TetMesh, Vec<[u32; 3]>, Random) {
@@ -16,18 +14,9 @@ fn case(seed: u64) -> (TetMesh, Vec<[u32; 3]>, Random) {
             *tag = 1 + random.below(6) as i32;
         }
     }
-    let mut triangles: Vec<[u32; 3]> = faces(&mesh).into_iter().map(|f| f.0).collect();
+    let mut triangles = interface(&mesh);
     let inner = random.between(0.0, 0.1);
-    let all: BTreeSet<[u32; 3]> = mesh
-        .tets
-        .iter()
-        .flat_map(|&[a, b, c, d]| [[a, b, c], [a, b, d], [a, c, d], [b, c, d]])
-        .map(|mut f| {
-            f.sort_unstable();
-            f
-        })
-        .collect();
-    triangles.extend(all.into_iter().filter(|_| random.between(0.0, 1.0) < inner));
+    triangles.extend(all_faces(&mesh).into_iter().filter(|_| random.between(0.0, 1.0) < inner));
     for f in &mut triangles {
         if random.next() < 0.0 {
             f.swap(0, 1);
