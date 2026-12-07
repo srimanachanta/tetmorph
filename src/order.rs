@@ -1,6 +1,6 @@
 use rayon::prelude::*;
 
-use crate::geom::Point;
+use crate::geom::{Point, bounds};
 
 const BITS: u32 = 20;
 
@@ -31,11 +31,7 @@ pub(crate) struct Curve {
 
 impl Curve {
     pub(crate) fn new(points: &[Point]) -> Self {
-        let bound = |pick: fn(f64, f64) -> f64, start: f64| {
-            let pick = move |a: Point, b: Point| std::array::from_fn(|i| pick(a[i], b[i]));
-            points.par_iter().copied().reduce(|| [start; 3], pick)
-        };
-        let (low, high) = rayon::join(|| bound(f64::min, f64::INFINITY), || bound(f64::max, f64::NEG_INFINITY));
+        let (low, high) = bounds(points.par_iter().copied());
         let extent = (0..3).map(|i| high[i] - low[i]).fold(0.0, f64::max);
         Self { low, scale: if extent > 0.0 { ((1u32 << BITS) - 1) as f64 / extent } else { 0.0 } }
     }

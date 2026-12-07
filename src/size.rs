@@ -2,7 +2,7 @@ use std::cmp::{Ordering, Reverse};
 
 use rayon::prelude::*;
 
-use crate::geom::{FACE, Point, distance, dot, ln, sub};
+use crate::geom::{FACE, Point, bounds, distance, dot, ln, sub};
 use crate::mesh::{Cap, SizeGrid};
 use crate::store::Store;
 
@@ -125,9 +125,7 @@ const SLACK: f64 = 1.0 + 1e-9;
 
 impl Sources {
     fn new(mut points: Vec<(Point, f64)>) -> Self {
-        let bound =
-            |pick: fn(f64, f64) -> f64, start: f64| [0, 1, 2].map(|a| points.iter().map(|p| p.0[a]).fold(start, pick));
-        let (low, high) = (bound(f64::min, f64::INFINITY), bound(f64::max, f64::NEG_INFINITY));
+        let (low, high) = bounds(points.par_iter().map(|p| p.0));
         let extent = (0..3).map(|a| high[a] - low[a]).fold(0.0, f64::max);
         // About one point to a cell if they were spread evenly, but no more cells than a few times the points
         let cell = (extent / (points.len() as f64).cbrt().clamp(1.0, 512.0)).max(f64::MIN_POSITIVE);

@@ -1,5 +1,7 @@
 use std::array::from_fn;
 
+use rayon::prelude::*;
+
 pub(crate) type Point = [f64; 3];
 
 /// Scales the quality of a regular tetrahedron to 1.
@@ -57,6 +59,14 @@ pub(crate) fn midpoint(a: Point, b: Point) -> Point {
 #[inline(always)]
 pub(crate) fn center([a, b, c, d]: [Point; 4]) -> Point {
     from_fn(|i| 0.25 * (a[i] + b[i] + c[i] + d[i]))
+}
+
+/// The lowest and the highest coordinate along each axis.
+pub(crate) fn bounds(points: impl ParallelIterator<Item = Point>) -> (Point, Point) {
+    let widen = |(low, high): (Point, Point), (p, q): (Point, Point)| {
+        (from_fn(|i| low[i].min(p[i])), from_fn(|i| high[i].max(q[i])))
+    };
+    points.map(|p| (p, p)).reduce(|| ([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]), widen)
 }
 
 /// Six times the signed volume.
