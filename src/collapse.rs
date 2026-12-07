@@ -68,10 +68,6 @@ impl Operator for Collapse<'_> {
 
     const QUEUE: Queue = Queue::CollapseVertices;
 
-    fn warm(&self, s: &Store, items: &[u32]) {
-        s.warm_around_vertices(items);
-    }
-
     fn propose(&self, s: &Store, from: u32, scratch: &mut Scratch, foot: &mut Footprint) -> Option<Proposal<Plan>> {
         let Scratch { ball, near, faces, edges } = scratch;
         if !s.ball(s.tet_of(from)?, from, ball) {

@@ -19,7 +19,12 @@ pub(crate) enum Queue {
 }
 
 impl Queue {
-    const COUNT: usize = Self::CollapseVertices as usize + 1;
+    const ALL: [Self; 5] =
+        [Self::SwapTets, Self::ShiftVertices, Self::MendTets, Self::SplitTets, Self::CollapseVertices];
+
+    fn holds_vertices(self) -> bool {
+        matches!(self, Self::ShiftVertices | Self::CollapseVertices)
+    }
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -60,8 +65,6 @@ pub(crate) trait Operator: Sync {
     type Scratch: Default;
 
     const QUEUE: Queue;
-
-    fn warm(&self, s: &Store, items: &[u32]);
 
     /// May only depend on the shape of the tets that it claims, as other changes of the round are made to the rest.
     fn propose(
@@ -163,7 +166,7 @@ impl<P> Chunk<P> {
 /// The highest of a set of unique keys does not depend on which thread is first.
 #[derive(Debug)]
 pub(crate) struct Engine {
-    queues: [Bits; Queue::COUNT],
+    queues: [Bits; Queue::ALL.len()],
     locks: Vec<AtomicU64>,
     /// The upper bits of all keys of a round, so that those of earlier rounds do not matter.
     stamp: u64,
@@ -188,8 +191,8 @@ impl Engine {
 
     fn grow(&mut self, store: &Store) {
         let (tets, vertices) = (store.n_cells(), store.n_vertices());
-        for (queue, n) in self.queues.iter_mut().zip([tets, vertices, tets, tets, vertices]) {
-            queue.grow(n);
+        for (bits, queue) in self.queues.iter_mut().zip(Queue::ALL) {
+            bits.grow(if queue.holds_vertices() { vertices } else { tets });
         }
         self.locks.resize_with(tets as usize, AtomicU64::default);
     }
@@ -286,7 +289,11 @@ impl Engine {
         let mut foot = Footprint::default();
         let mut scratch = O::Scratch::default();
         for group in items.chunks(WARM) {
-            operator.warm(store, group);
+            if O::QUEUE.holds_vertices() {
+                store.warm(group.iter().filter_map(|&v| store.tet_of(v)));
+            } else {
+                store.warm(group.iter().copied());
+            }
             for &item in group {
                 let first = foot.tets.len();
                 let Some(proposal) = operator.propose(store, item, &mut scratch, &mut foot) else {

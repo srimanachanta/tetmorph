@@ -85,10 +85,6 @@ impl Operator for Shift<'_> {
 
     const QUEUE: Queue = Queue::ShiftVertices;
 
-    fn warm(&self, s: &Store, items: &[u32]) {
-        s.warm_around_vertices(items);
-    }
-
     fn propose(&self, s: &Store, vertex: u32, scratch: &mut Scratch, foot: &mut Footprint) -> Option<Proposal<Plan>> {
         if !s.ball(s.tet_of(vertex)?, vertex, &mut scratch.ball) {
             return None;

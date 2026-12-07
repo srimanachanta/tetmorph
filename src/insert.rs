@@ -108,10 +108,6 @@ impl Operator for Split<'_> {
 
     const QUEUE: Queue = Queue::SplitTets;
 
-    fn warm(&self, s: &Store, items: &[u32]) {
-        s.warm(items.iter().copied());
-    }
-
     fn propose(&self, s: &Store, tet: u32, _: &mut (), foot: &mut Footprint) -> Option<Proposal<Plan>> {
         if !s.is_tet(tet) {
             return None;
@@ -144,10 +140,6 @@ impl Operator for Mend<'_> {
     type Scratch = ();
 
     const QUEUE: Queue = Queue::MendTets;
-
-    fn warm(&self, s: &Store, items: &[u32]) {
-        s.warm(items.iter().copied());
-    }
 
     fn propose(&self, s: &Store, tet: u32, _: &mut (), foot: &mut Footprint) -> Option<Proposal<Plan>> {
         if !s.is_tet(tet) || s.quality(tet) >= MEND {

@@ -99,10 +99,6 @@ impl Operator for Swap<'_> {
 
     const QUEUE: Queue = Queue::SwapTets;
 
-    fn warm(&self, s: &Store, items: &[u32]) {
-        s.warm(items.iter().copied());
-    }
-
     fn propose(&self, s: &Store, tet: u32, _: &mut (), foot: &mut Footprint) -> Option<Proposal<Plan>> {
         if !s.is_tet(tet) {
             return None;

@@ -437,10 +437,6 @@ impl Store {
         std::hint::black_box(sum);
     }
 
-    pub(crate) fn warm_around_vertices(&self, vertices: &[u32]) {
-        self.warm(vertices.iter().filter_map(|&v| self.tet_of(v)));
-    }
-
     /// The cell may be past the end until `grow`.
     pub(crate) fn take_cell(&mut self, n_cells: &mut u32) -> u32 {
         self.free_cells.pop().unwrap_or_else(|| {
