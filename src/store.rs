@@ -458,6 +458,8 @@ impl Store {
     }
 
     pub(crate) fn grow(&mut self, n_cells: u32, n_vertices: u32) {
+        // Past this a link would read as one to another tet, or as the outside
+        assert!(n_cells < Link::MAX_TETS, "the mesh has grown to {n_cells} tets, more than links can tell apart");
         self.cells.resize_with(n_cells as usize, Tet::default);
         self.qualities.resize_with(n_cells as usize, AtomicU32::default);
         self.tags.resize_with(n_cells as usize, AtomicI32::default);

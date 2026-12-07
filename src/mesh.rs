@@ -139,6 +139,10 @@ impl Mesh {
     /// The size at a vertex of a triangle is the mean length of the edges of the triangles there, but at least 0.3 of
     /// the cap. Away from the triangles sizes grow with the distance, up to the cap. Tets with a quality below 0.2, the
     /// volume over the cubed root mean square edge length, are made better first, whatever that does to edges.
+    ///
+    /// # Panics
+    ///
+    /// If the mesh grows to 2^29 tets.
     pub fn remesh(&mut self, options: &Remesh) -> Result<(), Error> {
         let Some(largest) = Largest::new(&options.cap) else {
             return Err(Error::InvalidOption { name: "cap" });
